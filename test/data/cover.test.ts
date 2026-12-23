@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { CoverEntity } from "../../src/data/cover";
-import { CoverEntityFeature, coverCurrentValue } from "../../src/data/cover";
+import {
+  canClose,
+  canOpen,
+  CoverEntityFeature,
+  coverCurrentValue,
+} from "../../src/data/cover";
 
 const TILT_FEATURES =
   CoverEntityFeature.OPEN_TILT +
@@ -62,5 +67,41 @@ describe("coverCurrentValue", () => {
         "tilt"
       )
     ).toBeUndefined();
+  });
+});
+
+describe("canOpen and canClose", () => {
+  const OPEN_CLOSE = CoverEntityFeature.OPEN + CoverEntityFeature.CLOSE;
+
+  it("uses the state when the cover has no position and cannot be stopped", () => {
+    const open = cover("open", OPEN_CLOSE);
+    expect(canOpen(open)).toBe(false);
+    expect(canClose(open)).toBe(true);
+
+    const closed = cover("closed", OPEN_CLOSE);
+    expect(canOpen(closed)).toBe(true);
+    expect(canClose(closed)).toBe(false);
+  });
+
+  it("keeps open available when a cover without a position can be stopped partway", () => {
+    const open = cover("open", OPEN_CLOSE + CoverEntityFeature.STOP);
+    expect(canOpen(open)).toBe(true);
+    expect(canClose(open)).toBe(true);
+  });
+
+  it("prefers the reported position over the state", () => {
+    const partlyOpen = cover("open", OPEN_CLOSE, { current_position: 50 });
+    expect(canOpen(partlyOpen)).toBe(true);
+    expect(canClose(partlyOpen)).toBe(true);
+
+    const fullyOpen = cover("open", OPEN_CLOSE, { current_position: 100 });
+    expect(canOpen(fullyOpen)).toBe(false);
+    expect(canClose(fullyOpen)).toBe(true);
+  });
+
+  it("allows both actions when the state is assumed", () => {
+    const open = cover("open", OPEN_CLOSE, { assumed_state: true });
+    expect(canOpen(open)).toBe(true);
+    expect(canClose(open)).toBe(true);
   });
 });
